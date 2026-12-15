@@ -1,0 +1,81 @@
+:root {
+  color-scheme: dark;
+  --studio-bg: #12141a;
+  --studio-surface: #1b1f2a;
+  --studio-surface-elevated: #242a38;
+  --studio-border: rgba(255, 255, 255, 0.1);
+  --studio-text: #f3f5f9;
+  --studio-text-muted: #98a2b3;
+  --studio-accent: #ff3b30;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--studio-bg);
+  color: var(--studio-text);
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  touch-action: manipulation;
+}
+
+/* Tweakpane dark glass theme tokens for Brainstorm Lab */
+.brainstorm-lab-host {
+  --tp-base-background-color: rgba(18, 20, 26, 0.94);
+  --tp-base-shadow-color: rgba(0, 0, 0, 0.45);
+  --tp-button-background-color: rgba(255, 255, 255, 0.12);
+  --tp-button-background-color-hover: rgba(255, 255, 255, 0.22);
+  --tp-button-background-color-active: rgba(56, 189, 248, 0.35);
+  --tp-button-foreground-color: #f3f5f9;
+  --tp-container-background-color: rgba(255, 255, 255, 0.06);
+  --tp-container-background-color-hover: rgba(255, 255, 255, 0.1);
+  --tp-container-background-color-active: rgba(255, 255, 255, 0.14);
+  --tp-container-foreground-color: #e2e8f0;
+  --tp-groove-foreground-color: rgba(255, 255, 255, 0.12);
+  --tp-input-background-color: rgba(0, 0, 0, 0.35);
+  --tp-input-background-color-hover: rgba(0, 0, 0, 0.48);
+  --tp-input-background-color-focus: rgba(56, 189, 248, 0.2);
+  --tp-input-foreground-color: #38bdf8;
+  --tp-label-foreground-color: rgba(243, 245, 249, 0.78);
+  --tp-monitor-background-color: rgba(0, 0, 0, 0.35);
+  --tp-monitor-foreground-color: rgba(243, 245, 249, 0.72);
+}
+
+#app {
+  width: 100%;
+  height: 100dvh;
+  position: relative;
+  overflow: hidden;
+}
+
+canvas {
+  display: block;
+  touch-action: none;
+}
+
+/* Hand-tracking hover ring on interactive UI controls */
+[data-hand-hover='true'] {
+  outline: 2px solid #38bdf8 !important;
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 4px rgba(56, 189, 248, 0.25),
+    0 0 12px rgba(56, 189, 248, 0.45) !important;
+  transition:
+    outline-color 100ms ease,
+    box-shadow 100ms ease;
+}

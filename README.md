@@ -1,114 +1,102 @@
-# Digital Graffiti Studio (`DGW_js_studio`)
+# Digital Graffiti Studio — Documentation Hub
 
-A fast-iteration **Three.js (WebGL2 / GLSL 300 es) + TypeScript + Svelte 5** workbench porting the Digital Graffiti Wall drawing menu, background system, and Kubelka-Munk painting engine to the browser—extended with **3D vertex/line landscape brushes**, **instanced array brushes**, **Mouse + Wacom** (pressure, virtual spray distance, tilt, barrel twist), and optional **offline Webcam Hand Tracking** (MediaPipe Hand Landmarker: open-hand spray, fist hover, 2-step Near/Far distance calibration & distance multiplier).
+This `docs/` folder gives both **humans** and **AI agents** a fast, accurate map of every subsystem, specification invariant, test suite, and source file in `DGW_js_studio/`.
 
-Designed for rapid visual brainstorming without Unity compile loops, licensing/encryption, Spout recording, or email sharing.
+## Documentation Map
+
+| Guide | Covers | Primary Code Directories |
+| :--- | :--- | :--- |
+| [**Undo & Painting Specification**](undo-and-painting-spec.md) | Authoritative invariants for 2D tile Undo, async drip timing, `array-range` Undo, 3D mesh Undo, Clear Preserve, KM mixing, straight-alpha display, and continuous markers | [`src/engine/UndoManager.ts`](../src/engine/UndoManager.ts), [`src/engine/colorMath.ts`](../src/engine/colorMath.ts) |
+| [**2D Engine, Shaders & Input**](engine-and-2d-painting.md) | WebGL2 FBO pipeline, 7 GLSL shaders, 5 DGW presets, `DripRunner`, `MarkerBrush2D`, `InputNormalizer` (Mouse + Wacom), `CameraRig`, `BackgroundManager` | [`src/engine/`](../src/engine/), [`src/engine/shaders/`](../src/engine/shaders/), [`src/engine/wall2d/`](../src/engine/wall2d/) |
+| [**3D Landscape & Array Brushes**](landscape-3d-and-arrays.md) | `DepthPlacer` (`three-mesh-bvh`), `Ribbon3DBrush`, `Ridge3DBrush`, `Tube3DBrush`, `ArrayBrush3D` (`InstancedMesh`), `LandscapeScene3D`, `.glb` export, adding new 3D brushes | [`src/engine/landscape3d/`](../src/engine/landscape3d/) |
+| [**Svelte 5 HUD & Brainstorm Lab**](hud-and-ui.md) | Reactive state, `MasterDrawingMenu`, `ColorPicker`, `ZoomPanControl`, `BackgroundDrawer`, `CursorOverlay`, `Landscape3DToolbar`, Tweakpane `BrainstormLab` | [`src/ui/`](../src/ui/), [`src/state/`](../src/state/) |
+| [**Test Suites & Verification**](testing.md) | All 7 Vitest files (136 tests), mock strategies, typecheck/build gates, and live Chrome E2E verification checklist | [`tests/`](../tests/) |
 
 ---
 
-## 1. Quick Start
+## System Architecture
 
-**Prerequisites:** [Node.js](https://nodejs.org/) `v22+` and `npm` `v10+`.
+```mermaid
+flowchart LR
+    subgraph Input["Input Layer"]
+        PE["PointerEvents (Mouse + Wacom)\ngetCoalescedEvents · pressure · tilt · twist"]
+        IN["InputNormalizer.ts\nVirtual Distance · Velocity · Roll"]
+        PE --> IN
+    end
 
-```bash
-# 1. Clone from GitHub
-git clone https://github.com/studioplaynl/DGW_js_studio.git
-cd DGW_js_studio
+    subgraph Core["Vanilla Three.js Engine (src/engine/ — Framework-Free)"]
+        ENG["PaintStudioEngine.ts\nWebGLRenderer · rAF · Router"]
+        CAM["CameraRig.ts\n2D Ortho <-> 3D Perspective Orbit"]
+        BG["BackgroundManager.ts\nCover-Fit · Mirrored Wrap · IndexedDB"]
+        W2D["wall2d/\nWallCanvas2D · Decal · Marker · DripRunner\nEraser · Eyedropper · Optional WetSim Hook"]
+        L3D["landscape3d/\nLandscapeScene3D · DepthPlacer (BVH)\nRibbon · Ridge · Tube · ArrayBrush3D"]
+        UNDO["UndoManager.ts\n2D Tiles · Async Drips · ArrayRange\n3D Nodes · Composite · Clear Preserve"]
 
-# 2. Install dependencies
-npm install
+        IN --> ENG
+        ENG --> CAM
+        ENG --> BG
+        ENG --> W2D
+        ENG --> L3D
+        W2D --> UNDO
+        L3D --> UNDO
+    end
 
-# 3. Start the local dev server (HMR < 50ms)
-npm run dev
+    subgraph HUD["Svelte 5 HUD Overlay (src/ui/ + src/state/)"]
+        STATE["studioState.svelte.ts\nSvelte 5 Runes + brushPresets.ts"]
+        MENU["MasterDrawingMenu.svelte\nColorPicker · ZoomPanControl"]
+        BGD["BackgroundDrawer.svelte"]
+        CUR["CursorOverlay.svelte"]
+        TB3D["Landscape3DToolbar.svelte"]
+        LAB["BrainstormLab.ts (Tweakpane F2)"]
+
+        STATE <--> ENG
+        STATE <--> MENU
+        STATE <--> BGD
+        STATE <--> CUR
+        STATE <--> TB3D
+        STATE <--> LAB
+    end
 ```
 
-Open **`http://localhost:5173/`** in Chrome or Edge.
+---
 
-### Verification Commands
-```bash
-npm test                 # Run all 10 Vitest suites (194 automated unit & UI tests)
-npm run check            # Svelte 5 + TypeScript strict typecheck (0 errors/warnings)
-npm run build            # Production Vite bundle check (dist/)
-npm run setup:mediapipe  # Refresh offline MediaPipe WASM & hand_landmarker.task in public/mediapipe/
+## Repository Directory Layout
+
+```text
+DGW_js_studio/
+├── README.md                         # Quickstart, Git branch workflow, AI subagent workflow
+├── AGENTS.md                         # Agent entry point & context pointers
+├── index.html                        # App shell + favicon
+├── package.json                      # Scripts: dev, build, preview, check, test, test:watch
+├── vite.config.ts                    # Vite + Svelte 5 + Vitest (happy-dom) config
+├── public/assets/                    # Copied DGW brushes (18), palettes (2), icons (12), backgrounds (4), logo (1)
+├── docs/                             # Human + agent system docs (this folder)
+├── src/
+│   ├── main.ts                       # Mounts Svelte 5 App
+│   ├── app.css                       # Global dark theme & touch-action rules
+│   ├── types/
+│   │   ├── studio.ts                 # Shared domain types (BrushPreset2D, PointerSample, modes)
+│   │   └── tweakpane.d.ts            # Ambient @tweakpane/core typing shim
+│   ├── state/
+│   │   ├── brushPresets.ts           # 5 DGW schema v4 presets, 7 backgrounds, 3D defaults
+│   │   └── studioState.svelte.ts     # Single-device Svelte 5 Runes store + createStudioState()
+│   ├── engine/                       # 100% framework-free Three.js + WebGL2 + Math core
+│   │   ├── PaintStudioEngine.ts      # Top-level renderer, pointer router, RAF loop, PNG export
+│   │   ├── CameraRig.ts              # 2D Ortho Zoom/Pan + 3D Perspective OrbitControls
+│   │   ├── BackgroundManager.ts      # Wall Slot 0 backdrop + IndexedDB storage
+│   │   ├── InputNormalizer.ts        # Mouse + Wacom pressure/distance/tilt/twist normalizer
+│   │   ├── UndoManager.ts            # Polymorphic Undo/Redo + async drip lifecycle + preserve
+│   │   ├── colorMath.ts              # Pure TS 12-band Kubelka-Munk & sRGB SrcOver mirror
+│   │   ├── shaders/                  # 7 GLSL 300 es shaders + raw include resolver (index.ts)
+│   │   ├── wall2d/                   # WallCanvas2D, Decal, Marker, DripRunner, Eraser, Eyedropper
+│   │   └── landscape3d/              # LandscapeScene3D, DepthPlacer, Ribbon, Ridge, Tube, ArrayBrush3D
+│   └── ui/                           # Svelte 5 HUD components + menuMath.ts + Tweakpane Lab
+└── tests/                            # 7 Vitest suites (136 tests) validating every subsystem
 ```
 
-### Everyday Controls
-| Control | Action |
-| :--- | :--- |
-| `1` – `5` | Switch classic 2D DGW brush presets (Spray, Speckle Mist, Rim Stamp, Continuous Marker, Paint Splat) |
-| Row 2 Icons | Exploratory array & 3D wall/void brushes (**Plexus Mesh**, **Neighbor Web**, **Multi-Line Sketch**, **Fur/Bristle**, **Shape Circles**, **Pattern Stripes**, **3D Wall Ridge**) |
-| `Ctrl+Z` / `Ctrl+Shift+Z` (or `Ctrl+Y`) | Undo / Redo (2D tiles, async drips, spatial plexus/web pools, 3D meshes, array instances, Clear preserve) |
-| `E` | Clear canvas (press Undo once to restore preserve, press again to toggle blank) |
-| `S` | Export PNG snapshot |
-| `←` / `→` | Previous / Next wall background (includes 6 normal/bump-mapped stone & brick walls + Black Void) |
-| `Right-click` (on canvas) | Toggle Master Drawing Menu (expand ↔ `68×68` edge lip) |
-| `Wheel` or `[` / `]` | Adjust virtual spray distance (radius + density) |
-| `Space + Drag` / `0` | Pan canvas / Reset Zoom & Pan (toggle Zoom & Pan controls inside **Settings (`F2`)**) |
-| `F2` (or **Settings** button) | Open **Settings (`F2`)** — toggle Zoom & Pan, Wall Bump Relief & light angle, 3D Inspect Orbit, and **context-sensitive options for the currently selected brush** |
-| **Hand** button (top-right HUD) | Toggle optional offline Webcam Hand Tracking (Open Hand = spray, Fist = hover, 2-step Near/Far calibration + Distance Multiplier slider) |
+## Key Design Decisions
 
----
-
-## 2. Git Workflow — Personal Branches & Clean Commits
-
-Every contributor works on **their own branch** and keeps local + remote history clean and backed up.
-
-### Set Up Your Personal Branch
-```bash
-# Always start from an up-to-date main branch
-git switch main
-git pull origin main
-
-# Create your own branch: <your-name>/<short-topic>
-git switch -c maarten/wet-ridge-brush
-
-# Publish your branch to GitHub immediately so tracking is wired up
-git push -u origin maarten/wet-ridge-brush
-```
-
-### Coding & Commit Discipline
-1. **Start every new feature from a fresh, clean commit** (`git status` clean) so diffs stay easy to review and revert.
-2. **Always commit and push to your own branch**—both locally and to `origin`—after each verified milestone:
-   ```bash
-   npm test
-   npm run check
-   git add -A
-   git commit -m "Add terraced cliff profile to Ridge3DBrush"
-   git push
-   ```
-3. **Keep `main` protected:** Never push experimental or unverified work directly to `main`. Merge into `main` via Pull Request once tests, typechecks, and visual verification pass.
-
----
-
-## 3. AI-Assisted Development Workflow (Plan → Subagents → Spec-Validated Tests)
-
-This repository is structured so **humans and AI agents** can build new brushes, shaders, and 3D landscape tools rapidly without breaking existing painting or Undo/Redo guarantees.
-
-### Step-by-Step Workflow
-1. **Start from a fresh commit** on your own branch (`git status` clean, pushed to your remote branch).
-2. **Explain what you want to the agent and ask for analysis + a plan first:**
-   - Have the agent read [`docs/README.md`](docs/README.md), [`docs/undo-and-painting-spec.md`](docs/undo-and-painting-spec.md), and the relevant source files on disk thoroughly before editing anything.
-   - Example prompt:
-     > *"I want to add a 3D terraced contour-line array brush that draws parallel elevation bands with Wacom barrel twist. First analyze `docs/` and the relevant engine/UI code thoroughly and present a clear implementation & test plan."*
-3. **Review and approve the plan**—checking how the feature hooks into:
-   - The painting & input pipeline ([`docs/engine-and-2d-painting.md`](docs/engine-and-2d-painting.md) / [`docs/landscape-3d-and-arrays.md`](docs/landscape-3d-and-arrays.md))
-   - The **Undo/Redo & Painting Spec** ([`docs/undo-and-painting-spec.md`](docs/undo-and-painting-spec.md))
-4. **Build with subagents + independent test validation:**
-   - **Builder subagent** implements the approved plan cleanly in `src/`.
-   - **Test-Author subagent** writes deterministic Vitest tests under `tests/` validating the new feature against our **Undo/Redo and painting specification** (0-command immunity, async drip cancellation/settling, `O(1)` `array-range` slice rollback, Kubelka-Munk / straight-alpha invariants, etc.).
-   - **Test-Runner subagent** independently runs `npm test`, `npm run check`, and `npm run build` (plus live browser check when UI or shaders change).
-5. **Commit and push** the verified feature + tests to your personal branch (`git commit` + `git push`).
-
----
-
-## 4. Documentation Index (For Humans & Agents)
-
-| Document | Read When You Need To… |
-| :--- | :--- |
-| [`docs/README.md`](docs/README.md) | See the full architecture diagram, folder map, and subsystem overview |
-| [`docs/undo-and-painting-spec.md`](docs/undo-and-painting-spec.md) | **Check mandatory Undo/Redo, async drip, array-brush & painting invariants** before coding or writing tests |
-| [`docs/engine-and-2d-painting.md`](docs/engine-and-2d-painting.md) | Work on GLSL shaders, Kubelka-Munk mixing, 2D wall FBOs, brushes, drips, Wacom/mouse input, camera, or backgrounds |
-| [`docs/landscape-3d-and-arrays.md`](docs/landscape-3d-and-arrays.md) | Build or extend 3D Ribbon/Ridge/Tube brushes, `InstancedMesh` array brushes, `DepthPlacer` (`three-mesh-bvh`), or `.glb` export |
-| [`docs/hud-and-ui.md`](docs/hud-and-ui.md) | Modify the Svelte 5 Master Drawing Menu, Color Picker, Zoom/Pan Joystick, Background Drawer, Cursor Overlay, or Tweakpane Lab |
-| [`docs/testing.md`](docs/testing.md) | Inspect the 7 test suites (136 tests), mocking patterns, and pre-commit verification gates |
-| [`AGENTS.md`](AGENTS.md) | Quick agent entry point with hard architectural rules and context pointers |
+1. **Vanilla Three.js Core + Svelte 5 HUD:** GPU FBOs, `BufferGeometry` mutations, and 200+ Hz Wacom samples run in plain TypeScript classes with zero framework re-render overhead. Svelte 5 manages only the floating glassmorphic UI overlay.
+2. **WebGL2 + GLSL 300 es:** Gives 1:1 parity with DGW's Kubelka-Munk, 4-tap premultiplied display, and `gl.MAX` continuous marker shaders across all browsers (Chrome, Edge, Firefox, Safari) with zero WebGPU friction.
+3. **Camera-Driven Zoom & Pan:** Moving the `OrthographicCamera` while keeping the wall quad at identity eliminates world-to-local transform-leak bugs completely.
+4. **Polymorphic Tile + Range + Node Undo:** Replacing Unity's multi-can command-replay engine with `256×256` dirty-rect tile snapshots, `liveDripsRT` async drip jobs, and `O(1)` `array-range` slices keeps Undo simple, instant, and ready for future wet/dry or procedural array brushes.
